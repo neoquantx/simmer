@@ -1,7 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
-import Admin from './components/Admin.jsx';
 import './index.css';
 
 if ('serviceWorker' in navigator) {
@@ -27,10 +26,8 @@ if ('serviceWorker' in navigator) {
   }
 }
 
-const isAdmin = window.location.pathname.replace(/\/+$/, '') === '/admin';
-
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    {isAdmin ? <Admin /> : <App />}
+    <App />
   </React.StrictMode>
 );
