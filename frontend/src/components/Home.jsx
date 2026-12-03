@@ -25,10 +25,7 @@ const LOADING_MESSAGES = [
 export default function Home({
   onCookRecipe,
   savedRecipeIds = [],
-  freeUsesRemaining = 3,
-  isPaid = false,
-  onNeedSubscription,
-  onSuggestionUsed,
+  savedRecipeTitles = [],
 }) {
   const [ingredients, setIngredients] = useState([]);
   const [dislikes, setDislikes] = useState([]);
@@ -155,11 +152,6 @@ export default function Home({
 
   // Main Suggest action
   const handleFeedMeRecipes = async () => {
-    if (!isPaid && freeUsesRemaining <= 0) {
-      onNeedSubscription?.();
-      return;
-    }
-
     if (ingredients.length === 0 && !inputText.trim()) {
       setFeedbackError('Add a couple of ingredients you have at home first! 🍅');
       handleFocusInput();
@@ -194,7 +186,6 @@ export default function Home({
       const returnedRecipes = result.recipes || result.suggestions || (Array.isArray(result) ? result : []);
 
       if (returnedRecipes.length > 0) {
-        onSuggestionUsed?.(result.free_uses_remaining, result.is_paid);
         setRecipes(returnedRecipes);
         // Gently scroll to recipes
         setTimeout(() => {
@@ -205,12 +196,14 @@ export default function Home({
       }
     } catch (err) {
       console.error('Suggest recipes failed:', err);
-      if (err.status === 402) {
-        onNeedSubscription?.();
-        setIsLoading(false);
+      if (navigator.onLine) {
+        setFeedbackError(
+          err.message || "Couldn't cook up ideas right now — please try again in a moment."
+        );
         return;
       }
-      // If server unreachable or error, provide 3 warm fallback recipes so the user is never stuck
+
+      // Offline fallback so the kitchen still shows starter ideas without internet
       const mockFallbackRecipes = [
         {
           id: `fallback-1-${Date.now()}`,
@@ -437,13 +430,6 @@ export default function Home({
             </>
           )}
         </button>
-        <p className="text-center text-xs font-bold text-charcoal-muted -mt-2">
-          {isPaid
-            ? 'Year unlocked. Cook as many meals as you need.'
-            : freeUsesRemaining > 0
-              ? `${freeUsesRemaining} free meal${freeUsesRemaining === 1 ? '' : 's'} left, then ₹99 for the year`
-              : 'Free meals used. The year is ₹99.'}
-        </p>
       </section>
 
       {/* Loading State Animation */}
@@ -477,6 +463,7 @@ export default function Home({
             mealLabel={mealLabel(selectedMeal)}
             onCookRecipe={onCookRecipe}
             savedIds={savedRecipeIds}
+            savedTitles={savedRecipeTitles}
           />
         )}
       </div>
