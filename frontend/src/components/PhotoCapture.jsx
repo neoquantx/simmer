@@ -40,6 +40,14 @@ export default function PhotoCapture({ isOpen, onClose, onIngredientsDetected })
 
   useEffect(() => {
     return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
@@ -83,6 +91,7 @@ export default function PhotoCapture({ isOpen, onClose, onIngredientsDetected })
 
     const file = new File([blob], 'fridge.jpg', { type: 'image/jpeg' });
     stopCamera();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
     setSelectedImage(file);
     setPreviewUrl(URL.createObjectURL(blob));
     setDetectedItems([]);
@@ -91,6 +100,7 @@ export default function PhotoCapture({ isOpen, onClose, onIngredientsDetected })
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
       setSelectedImage(file);
       setPreviewUrl(URL.createObjectURL(file));
       setErrorMessage('');
@@ -103,6 +113,8 @@ export default function PhotoCapture({ isOpen, onClose, onIngredientsDetected })
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
     }
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
     setPreviewUrl(null);
     setIsLoading(false);
     setErrorMessage('');
@@ -135,7 +147,7 @@ export default function PhotoCapture({ isOpen, onClose, onIngredientsDetected })
       }
     } catch (err) {
       console.error('Fridge photo scan failed:', err);
-      setErrorMessage("Couldn't read that photo — try a brighter shot");
+      setErrorMessage(err.message || "Couldn't read that photo — try a brighter shot");
     } finally {
       setIsLoading(false);
     }
