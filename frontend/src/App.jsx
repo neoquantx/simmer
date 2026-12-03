@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import Home from './components/Home.jsx';
 import RecipeBox from './components/RecipeBox.jsx';
 import Landing from './components/Landing.jsx';
-import YearlyOffer from './components/YearlyOffer.jsx';
 import { getRecipeBox, deleteRecipe, getSession, markEntered, saveRecipe } from './utils/api.js';
 import { setSessionId } from './utils/session.js';
 
@@ -16,9 +15,6 @@ export default function App() {
   const [savedRecipes, setSavedRecipes] = useState([]);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [showLanding, setShowLanding] = useState(true);
-  const [freeUsesRemaining, setFreeUsesRemaining] = useState(3);
-  const [isPaid, setIsPaid] = useState(false);
-  const [showOffer, setShowOffer] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [sessionId, setSessionIdState] = useState('');
 
@@ -46,8 +42,6 @@ export default function App() {
         setSessionId(data.session_id);
         setSessionIdState(data.session_id);
         setShowLanding(!data.entered);
-        setIsPaid(Boolean(data.is_paid));
-        setFreeUsesRemaining(data.is_paid ? 999 : data.free_uses_remaining);
       } catch (err) {
         console.warn('Session load failed:', err.message);
       } finally {
@@ -84,29 +78,45 @@ export default function App() {
     };
   }, [sessionId]);
 
-  // Save recipe handler (from Cook It or Screenshot upload)
-  const handleSaveRecipe = (recipe) => {
+  // Save or update recipe handler (from Cook It or Screenshot upload)
+  const handleSaveRecipe = async (recipe) => {
     const recipeId = recipe.id || `recipe-${Date.now()}`;
+    const title = (recipe.title || recipe.name || 'Delicious Dinner').trim();
     const normalized = {
       ...recipe,
       id: recipeId,
-      title: recipe.title || recipe.name || 'Delicious Dinner',
-      saved_at: new Date().toISOString(),
+      title,
+      saved_at: recipe.saved_at || new Date().toISOString(),
     };
 
-    const exists = savedRecipes.some((r) => r.id === recipeId || r.title === normalized.title);
-    if (exists) {
+    const existing = savedRecipes.find(
+      (r) => r.id === recipeId || (r.title || r.name || '').trim().toLowerCase() === title.toLowerCase()
+    );
+    if (existing && recipe.source !== 'screenshot') {
       return;
     }
-    setSavedRecipes((prev) => [normalized, ...prev]);
 
-    // Screenshot recipes are already stored by /api/save-from-screenshot.
-    if (recipe.source === 'screenshot') {
+    setSavedRecipes((prev) => {
+      const filtered = prev.filter((r) => r.id !== recipeId);
+      return [normalized, ...filtered];
+    });
+
+    // Skip server call only if screenshot recipe wasn't edited after extraction
+    if (recipe.source === 'screenshot' && !recipe.titleEdited) {
       return;
     }
-    saveRecipe(normalized, sessionId).catch((err) => {
+
+    try {
+      const res = await saveRecipe(normalized, sessionId);
+      if (res?.recipe) {
+        setSavedRecipes((prev) => [
+          res.recipe,
+          ...prev.filter((r) => r.id !== recipeId && r.id !== res.recipe.id),
+        ]);
+      }
+    } catch (err) {
       console.warn('Could not save recipe to the server:', err.message);
-    });
+    }
   };
 
   // Delete recipe handler
@@ -121,32 +131,19 @@ export default function App() {
   };
 
   const savedRecipeIds = savedRecipes.map((r) => r.id);
+  const savedRecipeTitles = savedRecipes.map((r) =>
+    (r.title || r.name || '').trim().toLowerCase()
+  );
 
   const enterKitchen = async () => {
     try {
-      const data = await markEntered();
+      const data = await markEntered(sessionId);
       setSessionId(data.session_id);
       setSessionIdState(data.session_id);
-      setIsPaid(Boolean(data.is_paid));
-      setFreeUsesRemaining(data.is_paid ? 999 : data.free_uses_remaining);
     } catch (err) {
       console.warn('Could not save kitchen entry:', err.message);
     }
     setShowLanding(false);
-  };
-
-  const handleSuggestionUsed = (remaining, paid) => {
-    if (typeof paid === 'boolean') {
-      setIsPaid(paid);
-    }
-    if (typeof remaining === 'number') {
-      setFreeUsesRemaining(paid ? 999 : remaining);
-    }
-  };
-
-  const handleNeedSubscription = () => {
-    if (isPaid) return;
-    setShowOffer(true);
   };
 
   if (!sessionReady) {
@@ -177,10 +174,7 @@ export default function App() {
           <Home
             onCookRecipe={handleSaveRecipe}
             savedRecipeIds={savedRecipeIds}
-            freeUsesRemaining={freeUsesRemaining}
-            isPaid={isPaid}
-            onNeedSubscription={handleNeedSubscription}
-            onSuggestionUsed={handleSuggestionUsed}
+            savedRecipeTitles={savedRecipeTitles}
           />
         )}
 
@@ -263,16 +257,6 @@ export default function App() {
           </button>
         </div>
       </nav>
-
-      {showOffer && !isPaid && (
-        <YearlyOffer
-          onClose={() => setShowOffer(false)}
-          onViewSaved={() => {
-            setShowOffer(false);
-            setActiveTab('box');
-          }}
-        />
-      )}
     </div>
   );
 }
