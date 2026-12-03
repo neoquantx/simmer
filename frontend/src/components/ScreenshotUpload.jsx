@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { saveFromScreenshot } from '../utils/api.js';
 import { getSessionId } from '../utils/session.js';
 
@@ -16,11 +16,20 @@ export default function ScreenshotUpload({ isOpen, onClose, onRecipeSaved }) {
 
   const fileInputRef = useRef(null);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
   if (!isOpen) return null;
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
       setSelectedFile(file);
       setPreviewUrl(URL.createObjectURL(file));
       setErrorMessage('');
@@ -33,6 +42,7 @@ export default function ScreenshotUpload({ isOpen, onClose, onRecipeSaved }) {
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
     }
+    if (fileInputRef.current) fileInputRef.current.value = '';
     setPreviewUrl(null);
     setIsLoading(false);
     setErrorMessage('');
@@ -56,23 +66,25 @@ export default function ScreenshotUpload({ isOpen, onClose, onRecipeSaved }) {
       const recipe = response.recipe || response;
 
       if (recipe && (recipe.title || recipe.name || recipe.ingredients?.length)) {
+        const initialTitle = recipe.title || recipe.name || 'Saved Screenshot Recipe';
         setExtractedRecipe({
           id: recipe.id || `screenshot-${Date.now()}`,
-          title: recipe.title || recipe.name || 'Saved Screenshot Recipe',
+          title: initialTitle,
+          initialTitle,
           time: recipe.time || recipe.cook_time || '25 min',
           difficulty: recipe.difficulty || 'Easy',
           ingredients: recipe.ingredients || recipe.used_ingredients || [],
           steps: recipe.steps || [],
           tip: recipe.tip || 'Saved from screenshot',
           source: 'screenshot',
-          created_at: new Date().toISOString(),
+          created_at: recipe.created_at || new Date().toISOString(),
         });
       } else {
         setErrorMessage("Couldn't read that recipe — try a clearer screenshot with the ingredients and steps visible.");
       }
     } catch (err) {
       console.error('Screenshot processing error:', err);
-      setErrorMessage("Couldn't read that recipe — try a clearer screenshot");
+      setErrorMessage(err.message || "Couldn't read that recipe — try a clearer screenshot");
     } finally {
       setIsLoading(false);
     }
@@ -80,7 +92,11 @@ export default function ScreenshotUpload({ isOpen, onClose, onRecipeSaved }) {
 
   const handleConfirmSave = () => {
     if (extractedRecipe) {
-      onRecipeSaved(extractedRecipe);
+      const { initialTitle, ...rest } = extractedRecipe;
+      onRecipeSaved({
+        ...rest,
+        titleEdited: rest.title.trim() !== initialTitle.trim(),
+      });
       handleClose();
     }
   };
