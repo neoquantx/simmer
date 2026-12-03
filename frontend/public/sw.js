@@ -1,5 +1,5 @@
 // Simmer PWA service worker
-const CACHE_NAME = 'simmer-v3';
+const CACHE_NAME = 'simmer-v4';
 // Vite dev-server modules change on every edit and must never be served from cache.
 const DEV_PATHS = ['/src/', '/@vite', '/@react-refresh', '/@id/', '/@fs/', '/node_modules/'];
 const APP_SHELL = [
