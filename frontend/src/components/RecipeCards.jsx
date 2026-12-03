@@ -8,7 +8,13 @@ import RecipeDetail from './RecipeDetail.jsx';
  * - Accordion expand/collapse on tap
  * - Highlights items from kitchen vs quick buy
  */
-export default function RecipeCards({ recipes = [], onCookRecipe, savedIds = [], mealLabel = 'Dinner' }) {
+export default function RecipeCards({
+  recipes = [],
+  onCookRecipe,
+  savedIds = [],
+  savedTitles = [],
+  mealLabel = 'Dinner',
+}) {
   const [expandedIndex, setExpandedIndex] = useState(null);
 
   if (!recipes || recipes.length === 0) {
@@ -50,9 +56,9 @@ export default function RecipeCards({ recipes = [], onCookRecipe, savedIds = [],
           const borderColor = borderColors[index % borderColors.length];
           const tagColor = tagColors[index % tagColors.length];
           const recipeId = recipe.id || recipe.recipe_id || `${recipe.name || recipe.title}-${index}`;
-          const isSaved = savedIds.includes(recipeId);
-
           const title = recipe.title || recipe.name || `${mealLabel} option ${index + 1}`;
+          const isSaved =
+            savedIds.includes(recipeId) || savedTitles.includes(title.trim().toLowerCase());
           const time = recipe.time_min ? `${recipe.time_min} min` : (recipe.time || recipe.cook_time || '20 min');
           const difficulty = recipe.difficulty || 'Easy';
           const usedIngredients = recipe.uses || recipe.used_ingredients || recipe.usedIngredients || recipe.ingredients || [];
