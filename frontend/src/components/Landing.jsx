@@ -1,5 +1,4 @@
 import React from 'react';
-import { YEARLY_PRICE } from '../utils/usage.js';
 
 const STEPS = [
   { icon: '📷', title: 'Snap the fridge', text: 'Or type what you already have.' },
@@ -38,14 +37,6 @@ export default function Landing({ onEnter }) {
             </li>
           ))}
         </ol>
-
-        <section className="mt-8 rounded-3xl bg-charcoal text-cream p-6">
-          <p className="text-sm font-bold text-cream/80">Try 3 meals free.</p>
-          <p className="mt-1 text-3xl font-black">Then {YEARLY_PRICE} for the year.</p>
-          <p className="mt-3 text-sm font-semibold text-cream/75 leading-relaxed">
-            Unlimited breakfast, lunch, snacks, and dinner. The model runs on your machine, so a fridge photo is not sent to a paid API.
-          </p>
-        </section>
 
         <button
           type="button"
