@@ -128,7 +128,7 @@ export default function RecipeBox({
                           </span>
                         )}
                         <span className="text-xs font-semibold text-charcoal-muted">
-                          ⏱️ {recipe.time || '20 min'}
+                          ⏱️ {recipe.time_min ? `${recipe.time_min} min` : (recipe.time || '20 min')}
                         </span>
                         <span className="text-xs font-semibold text-charcoal-muted">
                           🥗 {ingredientCount} ingredients
